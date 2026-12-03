@@ -69,6 +69,12 @@ setx ANTHROPIC_API_KEY "paste-key-here"
 ```
 Close PowerShell and open it again, then use `--mode api`. Never commit the key.
 
+## Team test package
+
+`python packaging/build_zip.py` builds `dist/OrgFit-Tool-<date>-<commit>.zip` from the committed files. Testers
+unzip it to `C:\OrgFit`, double-click `setup.bat` and follow `START_HERE.txt`; feedback goes on
+`TESTING_CHECKLIST.txt`. Stress-demo reruns: `orgfit run --case ... --mode replay --exclude S02 --derive-from <run>` (D-32).
+
 ## Ethics
 
 - The tool uses only public or institutionally licensed sources.

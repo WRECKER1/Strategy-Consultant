@@ -88,13 +88,19 @@ class Run:
         write_json(self.dir / "intake_report.json", report)
         self.log.event("intake", "intake_agent", "validated", detail={k: report[k] for k in ("ok", "errors", "warnings", "derived")}
                        | {"gaps": [g["source_type"] for g in report["checklist_gaps"]]})
+        self.state["source_ids"] = sorted(self.register)
         if not report["ok"]:
             raise Paused("intake_failed", "Intake errors (fix case files, then resume):\n  - " + "\n  - ".join(report["errors"]))
         self.advance("EXTRACT")
 
     def _mode_value(self, key: str):
         v = self.runtime[key]
-        return v[self.runtime["agent_mode"] if self.runtime["agent_mode"] in v else "api"] if isinstance(v, dict) else v
+        if not isinstance(v, dict):
+            return v
+        mode = self.runtime["agent_mode"]
+        if mode == "replay":        # replay must batch exactly as the run that filled the cache did
+            mode = self.runtime.get("replay_batching_of", "desktop")
+        return v[mode if mode in v else "api"]
 
     def _pause_for_paste(self, stage: str, pending: list[PasteRequired]):
         """Paste mode: all prompts of a stage are written at once so several members can work in parallel."""
@@ -113,10 +119,29 @@ class Run:
         raise Paused("awaiting_paste", f"PASTE MODE: {len(pending)} prompt(s) for {stage} are waiting. "
                      f"See {plan}. Save every reply, then resume.")
 
+    def _inherited(self) -> tuple[list[dict], set[str]]:
+        """D-32: rows inherited from a base run (minus excluded sources) and the base run's source ids."""
+        base = self.state.get("derive_from")
+        if not base:
+            return [], set()
+        bdir = ROOT / base
+        bstate = read_json(bdir / "state.json")
+        if bstate["config_fingerprint"] != self.state["config_fingerprint"]:
+            raise RuntimeError("Base run used a different core config; it cannot be derived from.")
+        base_sources = set(bstate.get("source_ids") or [])
+        keep = []
+        for r in read_json(bdir / "evidence_register.json"):
+            if r["source_id"] in self.register and r["source_id"] in base_sources:
+                keep.append(dict(r, inherited_from=base, flags=[f for f in r.get("flags", []) if f != "contradiction"]))
+        return keep, base_sources
+
     def EXTRACT(self):
+        inherited, base_sources = self._inherited()
         pf = self.cfg["prefilter"]
         all_chunks, filt = [], []
         for sid, doc in self.docs().items():
+            if sid in base_sources:
+                continue                       # evidence inherited from the base run; no new extraction
             kept, skipped = prefilter_pages(doc, pf)
             chunks = chunk_pages(doc, kept, self.runtime["chunk_words"])
             all_chunks.extend(chunks)
@@ -142,10 +167,17 @@ class Run:
             rows.extend(new)
         if pending:
             self._pause_for_paste("EXTRACT", pending)
-        for i, r in enumerate(rows, start=1):
+        start = max((int(r["evidence_id"][1:]) for r in inherited), default=0)
+        for i, r in enumerate(rows, start=start + 1):
             r["evidence_id"] = f"E{i:03d}"
             r["source_date"] = self.register[r["source_id"]].get("date")
             r["analyst_decision"] = "pending"
+        if self.state.get("derive_from"):
+            self.log.event("extraction", "orchestrator", "derived_from_base_run", detail={
+                "base_run": self.state["derive_from"], "inherited_rows": len(inherited),
+                "excluded_sources": self.state["excluded_sources"], "new_sources": sorted({r["source_id"] for r in rows}),
+                "new_rows": len(rows)})
+        rows = inherited + rows
         if injections:
             self.log.event("extraction", "verifier", "embedded_instructions_detected", detail=injections)
         write_json(self.dir / "embedded_instructions.json", injections)
@@ -164,7 +196,7 @@ class Run:
 
     def CLASSIFY(self):
         rows = self.rows
-        todo = [r for r in rows if r["analyst_decision"] != "auto_rejected"]
+        todo = [r for r in rows if r["analyst_decision"] != "auto_rejected" and not r.get("inherited_from")]
         pending = agents.classify_rows(self.gw, todo, self.register, self._mode_value("classification_batch_rows"))
         if pending:
             self._pause_for_paste("CLASSIFY", pending)
@@ -174,8 +206,10 @@ class Run:
     def VERIFY_FULL(self):
         rows = verify.verify_rows(self.rows, self.docs(), self.register, self.case, self.cfg)
         for r in rows:
-            if r["analyst_decision"] != "auto_rejected":
-                r["analyst_decision"] = "pending"
+            if r["analyst_decision"] == "auto_rejected":
+                continue
+            if not r.get("inherited_from") or r["analyst_decision"] in (None, "", "pending"):
+                r["analyst_decision"] = "pending"   # inherited rows keep the base run's analyst decision (D-32)
         self.save_rows(rows)
         cp.write_cp1(self.dir / "cp1_review.csv", rows)
         self.log.event("verification", "verifier", "full_check", detail={
@@ -303,23 +337,47 @@ class Run:
         return f"[{self.state['case_id']} | {self.state['run_id']} | stage {self.state['stage']} | {self.state['status']} | API cost so far ${cost:.4f}]\n{msg}"
 
 
-def new_run(case_dir: Path, mode: str | None, exclude: list[str]) -> Run:
+def new_run(case_dir: Path, mode: str | None, exclude: list[str], derive_from: str | None = None) -> Run:
     runtime = load_runtime()
     if mode:
         runtime["agent_mode"] = mode
     case_id = case_dir.name
-    run_id = datetime.now().strftime("%Y%m%d-%H%M%S") + (f"-minus-{'-'.join(exclude)}" if exclude else "")
-    run_dir = RUNS_DIR / case_id / run_id
-    run_dir.mkdir(parents=True)
+    run_id = datetime.now().strftime("%Y%m%d-%H%M%S") + (f"-minus-{'-'.join(exclude)}" if exclude else "") \
+        + ("-derived" if derive_from else "")
+    base_id, n = run_id, 1
+    while True:                              # two runs started in the same second get -2, -3 ...
+        run_dir = RUNS_DIR / case_id / run_id
+        try:
+            run_dir.mkdir(parents=True)
+            break
+        except FileExistsError:
+            n += 1
+            run_id = f"{base_id}-{n}"
     shutil.copy(ROOT / "config" / "runtime.yaml", run_dir / "runtime_snapshot.yaml")
     write_json(run_dir / "state.json", {
         "run_id": run_id, "case_id": case_id, "case_dir": str(case_dir.resolve().relative_to(ROOT)),
         "stage": "INTAKE", "status": "new", "history": [], "config_fingerprint": fingerprint(),
-        "runtime": runtime, "excluded_sources": exclude, "analyst": None})
+        "runtime": runtime, "excluded_sources": exclude, "analyst": None,
+        "derive_from": _base_run(derive_from, case_id) if derive_from else None})
     run = Run(run_dir)
     run.log.event("start", "orchestrator", "run_created", detail={"mode": runtime["agent_mode"], "model": runtime["model"],
                   "config_fingerprint": fingerprint(), "excluded_sources": exclude})
     return run
+
+
+def _base_run(base: str, case_id: str) -> str:
+    """Accept 'runs/<case>/<run>', '<case>/<run>' or '<run>'; return a path relative to the repo root."""
+    cands = [ROOT / base, RUNS_DIR / base, RUNS_DIR / case_id / base]
+    for c in cands:
+        if (c / "evidence_register.json").exists():
+            st = read_json(c / "state.json")
+            if st["case_id"] != case_id:
+                raise ValueError(f"Base run {base} belongs to case {st['case_id']}, not {case_id}.")
+            if STAGES.index(st["stage"]) < STAGES.index("CP1"):
+                raise ValueError(f"Base run {base} has not reached CP1 yet.")
+            c = c.resolve()
+            return str(c.relative_to(ROOT)) if c.is_relative_to(ROOT) else str(c)
+    raise ValueError(f"Base run not found: {base}")
 
 
 def main(argv=None) -> int:
@@ -327,6 +385,8 @@ def main(argv=None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     a = sub.add_parser("run"); a.add_argument("--case", required=True); a.add_argument("--mode", choices=["api", "paste", "desktop", "replay"])
     a.add_argument("--exclude", default="", help="comma-separated source IDs to leave out (live stress demo)")
+    a.add_argument("--derive-from", default=None, help="earlier run of the same case: inherit its evidence and decisions; "
+                   "only sources new since that run are extracted (D-32)")
     a.add_argument("--analyst", default=None)
     b = sub.add_parser("resume"); b.add_argument("--run", required=True); b.add_argument("--analyst", default=None)
     b.add_argument("--mode", choices=["api", "paste", "desktop", "replay"])
@@ -335,7 +395,7 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
 
     if args.cmd == "run":
-        run = new_run(Path(args.case), args.mode, [s for s in args.exclude.split(",") if s])
+        run = new_run(Path(args.case), args.mode, [s for s in args.exclude.split(",") if s], args.derive_from)
         if args.analyst:
             run.state["analyst"] = args.analyst
         print(run.drive())

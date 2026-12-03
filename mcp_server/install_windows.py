@@ -26,7 +26,24 @@ def config_path() -> Path:
     return Path.home() / ".config" / "Claude" / "claude_desktop_config.json"
 
 
+def remove() -> int:
+    p = config_path()
+    if not p.exists():
+        print("No Claude desktop config found; nothing to remove.")
+        return 0
+    cfg = json.loads(p.read_text(encoding="utf-8") or "{}")
+    if cfg.get("mcpServers", {}).pop("orgfit", None) is None:
+        print("The orgfit connector was not registered.")
+        return 0
+    shutil.copy(p, p.with_suffix(".json.bak"))
+    p.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
+    print(f"Removed 'orgfit' from {p} (backup saved as .json.bak).")
+    return 0
+
+
 def main() -> int:
+    if "--remove" in sys.argv:
+        return remove()
     if not (REPO / ".venv").exists() and "VIRTUAL_ENV" not in os.environ:
         print("Warning: no virtual environment detected. Activate .venv first so the connector uses the right packages.")
     p = config_path()
@@ -34,7 +51,11 @@ def main() -> int:
     cfg = {}
     if p.exists():
         shutil.copy(p, p.with_suffix(".json.bak"))
-        cfg = json.loads(p.read_text(encoding="utf-8") or "{}")
+        try:
+            cfg = json.loads(p.read_text(encoding="utf-8") or "{}")
+        except json.JSONDecodeError:
+            print(f"ERROR: {p} is not valid JSON, so it was left unchanged. Fix it in Claude (Settings > Developer > Edit Config) and rerun.")
+            return 1
     cfg.setdefault("mcpServers", {})["orgfit"] = {
         "command": sys.executable,
         "args": [str(REPO / "mcp_server" / "server.py")],

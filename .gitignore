@@ -12,3 +12,4 @@ cache/*
 cases/*/sources/*
 !cases/T*/sources/*
 reference/
+dist/

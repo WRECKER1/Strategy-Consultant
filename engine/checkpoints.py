@@ -44,8 +44,15 @@ def read_cp1(path: Path, rows: list[dict], analyst: str) -> tuple[list[dict], li
     """Merge analyst decisions into rows. Returns (rows, problems). Problems block the run."""
     by_id = {r["evidence_id"]: r for r in rows}
     problems: list[str] = []
-    with open(path, encoding="utf-8-sig", newline="") as fh:
-        for rec in csv.DictReader(fh):
+    try:                       # Excel may save as "CSV UTF-8" or, on Windows, as legacy ANSI (cp1252)
+        text = path.read_text(encoding="utf-8-sig")
+    except UnicodeDecodeError:
+        text = path.read_text(encoding="cp1252")
+    sample = text.splitlines()[0] if text else ""
+    delim = ";" if sample.count(";") > sample.count(",") else ","   # some Excel locales save with semicolons
+    import io
+    with io.StringIO(text, newline="") as fh:
+        for rec in csv.DictReader(fh, delimiter=delim):
             r = by_id.get(rec.get("evidence_id", ""))
             if r is None:
                 problems.append(f"unknown evidence_id {rec.get('evidence_id')} in CP1 file (rows cannot be added by hand)")

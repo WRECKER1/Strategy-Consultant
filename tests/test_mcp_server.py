@@ -87,3 +87,8 @@ def test_desktop_flow_to_cp1(isolated):
     assert fab["analyst_decision"] == "auto_rejected"
     cache = json.loads(next((isolated / "cache" / "extraction_agent").glob("*.json")).read_text())
     assert "desktop app" in cache["model"]
+
+    # G2 of the team test: replay re-uses the desktop answers offline and reaches CP1 without any agent
+    run = orchestrator.new_run(server.CASES_DIR / "T1_coherent_misfit", "replay", [])
+    msg = run.drive()
+    assert run.state["status"] == "awaiting_CP1", msg

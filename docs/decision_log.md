@@ -40,6 +40,7 @@ All design decisions made since the midterm. You asked me to "go with your intui
 | D-29 | Paste mode is built for claude.ai. Prompts hold about 12,000 words of source text, and documents are mixed in one prompt with a `source_id` on every row. Classification batches hold 150 rows. **All prompts of a stage are written at once**, with a `PASTE_PLAN.md` that splits them across M1–M7 so they can be done in parallel. | No API credit (26 Nov) | `config/runtime.yaml`, `engine/orchestrator.py` |
 | D-30 | No API credit will be bought (26 Nov). Paste mode is the default. API mode stays in the code, but it has not been run against the live API and must not be presented as tested. | User decision | `config/runtime.yaml` |
 | D-31 | **Claude desktop app as the agent runtime.** A local MCP connector (`mcp_server/server.py`) serves agent tasks to the Claude desktop app on a member's Pro login and receives its results. Each result is checked against the schema, its quotes are previewed, and it cannot be overwritten. The run resumes automatically. The connector has **no checkpoint tools**, so CP1–CP3 stay human. Paste mode is the fallback, replay mode the demo backup. Desktop tasks hold about 6,000 words, so one chat can handle several. | User choice, 26 Nov (Option 1); MT Table 11 | `mcp_server/`, `config/runtime.yaml`, `docs/claude_desktop_setup.md` |
+| D-32 | **Derived runs for the live stress demo** (MT §9.3 stress tests: delete sources / inject a contradictory source). `--derive-from <run>` (CLI) or `derive_from_run` (connector) starts a run that inherits the base run's verified evidence and CP1 decisions, drops rows from excluded sources, and extracts only sources added since the base run. Deleting sources needs no AI call; an injected source needs one small task. Evidence IDs stay those of the base run, so traceability holds. The analyst still confirms CP1 and answers CP2 again, because contradictions and modifiers can change. Base and derived run must share the core config fingerprint. *Assumption (mine):* inherited analyst decisions remain valid when other sources are removed; the analyst can still change any of them at CP1. | Gap found while packaging: batched replay misses the cache when sources change | `engine/orchestrator.py`, `mcp_server/server.py`, `tests/test_phase2_pipeline.py` |
 
 ## Assumptions
 
@@ -76,6 +77,7 @@ Split across 7 members, that is about 3 prompts each per real firm. Claude Pro u
 
 ## Change history
 - 2026-11-26: D-01 to D-22 and A-01 to A-06 recorded. Phase 1 config v1.0.0.
+- 2026-12-03: Team test package (zip, setup.bat, self-check). D-32 derived runs added.
 - 2026-11-26: Option 1 chosen. D-31 and A-07 added; desktop mode is the default; connector and setup guide added.
 - 2026-11-26: No API credit. D-28 to D-30 added; paste mode made the default; `config/prefilter.yaml` added (new fingerprint).
 - 2026-11-26: Phase 2. D-23 to D-27 added, three defects fixed, `config/runtime.yaml` added (outside the fingerprint).

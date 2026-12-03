@@ -14,6 +14,7 @@ version: "1.0.0"
 #   desktop – Claude desktop app pulls tasks and submits replies via the local MCP connector (mcp_server/)
 #   replay – use cached responses only; never calls the API (demo safety net)
 agent_mode: desktop          # D-31: Claude desktop app via local MCP connector (no API credit). Fallback: paste
+replay_batching_of: desktop  # replay re-uses cached answers only if batches match the mode that produced them
 
 model: claude-opus-5-5
 max_tokens: 16000

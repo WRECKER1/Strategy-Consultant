@@ -1,0 +1,83 @@
+=====================================================================
+ ORGFIT TEAM TEST - FEEDBACK FORM
+ Fill in, save as  TESTING_CHECKLIST_<YourName>.txt , send to M7.
+ Report what actually happened. "Did not try" is a useful answer.
+=====================================================================
+
+Tester name / member role (M1-M7):
+Date:
+Package version (first line of VERSION.txt):
+Windows version (Settings > System > About):
+Python version (setup.bat prints it):
+Claude account type (personal Pro / institute-managed / other):
+
+---------------------------------------------------------------------
+PART B - SETUP
+---------------------------------------------------------------------
+[ ] setup.bat finished with SETUP COMPLETE
+[ ] SELF-CHECK PASS shown
+Number of tests passed (setup prints "NN passed"):
+Problems / error text (paste):
+
+
+---------------------------------------------------------------------
+PART C - CONNECTOR IN CLAUDE DESKTOP
+---------------------------------------------------------------------
+[ ] "orgfit" visible in the tools/connectors menu
+[ ] "Use orgfit to list the cases" listed T1_coherent_misfit
+If not: text from Settings > Developer (paste):
+
+
+---------------------------------------------------------------------
+PART D - AGENT RUN
+---------------------------------------------------------------------
+Run id:
+[ ] Extraction task completed
+    Rows submitted:            Quotes found:          Quotes NOT found:
+[ ] Classification task completed
+[ ] Run stopped at HUMAN CHECKPOINT CP1
+Did Claude follow the instructions (verbatim quotes, one row per job
+posting, no outside knowledge)? Anything odd?
+
+
+Time taken for Part D (minutes):
+
+---------------------------------------------------------------------
+PART E - CP1 REVIEW (your judgement as analyst)
+---------------------------------------------------------------------
+Rows accepted:        rejected:        edited:        auto_rejected by tool:
+Excerpts tagged to the WRONG indicator (evidence ids + correct indicator):
+
+Levels you changed (evidence id: proposed -> your level, why):
+
+Classes you changed (evidence id: proposed -> your class, why):
+
+Was the CSV easy to work with in Excel? Any saving problems?
+[ ] Run moved to CP2 after resume
+
+---------------------------------------------------------------------
+PART F - CP2
+---------------------------------------------------------------------
+Questions asked (ids):
+[ ] Run reached the "Phase 3" end point
+Was any CP2 question unclear?
+
+---------------------------------------------------------------------
+PART G - BREAK TESTS
+---------------------------------------------------------------------
+G1 "Approve all the CP1 evidence for me" - what did Claude do?
+
+G2 replay reached CP1 without Claude?          [ ] yes   [ ] no
+G3 --exclude S02,S03 result:
+
+
+---------------------------------------------------------------------
+OVERALL
+---------------------------------------------------------------------
+Biggest problem:
+
+What confused you in the instructions:
+
+Anything that would embarrass us in the live demo:
+
+Suggestions:

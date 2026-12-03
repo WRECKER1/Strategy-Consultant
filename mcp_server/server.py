@@ -118,12 +118,16 @@ def list_runs() -> list[dict]:
 
 
 @mcp.tool()
-def start_run(case_id: str, exclude_sources: str = "") -> dict:
-    """Start a new run of a case in desktop mode. exclude_sources: comma-separated source IDs to leave out (stress demo)."""
+def start_run(case_id: str, exclude_sources: str = "", derive_from_run: str = "") -> dict:
+    """Start a new run of a case in desktop mode.
+    exclude_sources: comma-separated source IDs to leave out (stress demo).
+    derive_from_run: an earlier run id of the same case; its evidence and analyst decisions are inherited and only
+    sources added since then are extracted (stress demo: delete or inject sources)."""
     case_dir = CASES_DIR / case_id
     if not (case_dir / "case.yaml").exists():
         raise ValueError(f"Unknown case '{case_id}'. Use list_cases.")
-    run = orchestrator.new_run(case_dir, "desktop", [s.strip() for s in exclude_sources.split(",") if s.strip()])
+    run = orchestrator.new_run(case_dir, "desktop", [s.strip() for s in exclude_sources.split(",") if s.strip()],
+                               derive_from_run.strip() or None)
     return _drive(run.dir)
 
 

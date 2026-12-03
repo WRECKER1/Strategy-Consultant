@@ -1,0 +1,164 @@
+=====================================================================
+ DIGITAL TRANSFORMATION ORGANIZATION-FIT TOOL - TEAM TEST PACKAGE
+ DWO group project, IIM Lucknow PGP 2026-28
+=====================================================================
+
+WHAT YOU ARE TESTING
+  The pipeline up to the human checkpoints, with the Claude desktop app as the
+  tool's AI agents, on synthetic test pack T1 (a fictional firm). Scoring,
+  diagnosis, the report and the app screens come in Phase 3. A run will
+  therefore stop at a "Phase 3" message after checkpoint CP2. That is expected.
+
+  You need: Windows 11, internet, a Claude Pro account, about 45 minutes.
+  Nothing here costs money. No API key is needed.
+
+---------------------------------------------------------------------
+PART A - INSTALL TWO PROGRAMS (skip what you already have)
+---------------------------------------------------------------------
+ A1. Python 3.12 from https://www.python.org/downloads/
+     On the FIRST installer screen, TICK "Add python.exe to PATH",
+     then click "Install Now". (Python 3.11 or newer works; 3.12 recommended.)
+ A2. Claude desktop app from https://claude.ai/download
+     Install it and sign in with your Claude Pro account.
+
+---------------------------------------------------------------------
+PART B - UNZIP AND SET UP (about 5 minutes)
+---------------------------------------------------------------------
+ B1. Before unzipping: right-click the .zip file > Properties >
+     tick "Unblock" (if shown) > OK. This stops Windows warnings.
+ B2. Right-click the .zip > Extract All... > in the box type   C:\OrgFit
+     > Extract. You should then see setup.bat directly inside C:\OrgFit.
+     Avoid Desktop, Downloads or OneDrive folders: syncing can lock files.
+ B3. Open C:\OrgFit and double-click   setup.bat
+     If Windows shows "Windows protected your PC": click "More info",
+     then "Run anyway".
+ B4. Wait until you see  "SETUP COMPLETE"  and  "SELF-CHECK PASS".
+     It installs packages (needs internet), runs the configuration check
+     and the automated tests, and registers the "orgfit" connector in the
+     Claude desktop app.
+     If you see "SETUP DID NOT FINISH", copy the messages into the
+     feedback form (TESTING_CHECKLIST.txt) and stop here.
+
+---------------------------------------------------------------------
+PART C - CONNECT THE CLAUDE DESKTOP APP (about 3 minutes)
+---------------------------------------------------------------------
+ C1. QUIT Claude completely: right-click the Claude icon in the system
+     tray (bottom-right, near the clock; click ^ to see hidden icons) >
+     Quit. Closing the window is NOT enough.
+ C2. Open the Claude desktop app again. Start a NEW chat.
+ C3. Check the tools/connectors menu below the message box: "orgfit"
+     should be listed and switched on.
+ C4. Type:   Use orgfit to list the cases.
+     Claude asks permission to use the tool: choose Allow.
+     EXPECTED: it lists T1_coherent_misfit (SYNTHETIC) with sources S01-S06.
+
+ If orgfit does not appear:
+   - Did you fully Quit Claude (C1)?
+   - In Claude: Settings > Developer. It shows the "orgfit" status and a log.
+     Copy any error into the feedback form.
+   - Open a Command Prompt in C:\OrgFit (in File Explorer, click the
+     address bar, type  cmd  and press Enter) and type:
+       orgfit selfcheck
+     PASS means the tool works and the problem is the Claude app's
+     connection. FAIL shows the reason.
+   - Your account may not allow local connectors (for example, an
+     institute-managed account). Note it in the feedback form. The team
+     then uses paste mode instead.
+
+---------------------------------------------------------------------
+PART D - RUN TEST PACK T1 WITH CLAUDE AS THE AGENT (about 10 minutes)
+---------------------------------------------------------------------
+ D1. In a new chat, type:
+       Use orgfit to start a run of T1_coherent_misfit, then process all
+       pending tasks. After each task, tell me the quote-check result.
+ D2. Allow the tool uses when asked. Claude will:
+       - fetch the EXTRACTION task, read the six synthetic documents and
+         submit evidence rows (verbatim quotes tagged to indicators)
+       - fetch the CLASSIFICATION task and label each row
+         F (fact) / C (company claim) / T (third party) / E (employee voice)
+     After each submission the tool reports how many quotes it found in the
+     source. Quotes it cannot find are rejected automatically.
+ D3. EXPECTED: the run stops at "HUMAN CHECKPOINT CP1". Claude names the
+     file to review. Note the run id, which looks like:
+       T1_coherent_misfit/20261203-101500
+
+---------------------------------------------------------------------
+PART E - CHECKPOINT CP1: YOU APPROVE THE EVIDENCE (about 10 minutes)
+---------------------------------------------------------------------
+ E1. Open C:\OrgFit\runs\T1_coherent_misfit\<run>\cp1_review.csv in Excel.
+     One row per proposed excerpt. Useful columns: indicator, excerpt,
+     evidence_class, proposed_level, verification_status, flags.
+     Rows the tool already rejected say "auto_rejected". Leave them.
+ E2. For every row marked "pending", set analyst_decision to one of:
+       accepted   - the excerpt supports that indicator at that level
+       rejected   - wrong indicator, misread, or irrelevant
+       edited     - right evidence, but change the level or class: fill
+                    analyst_level (1-5) and/or analyst_class (F/C/T/E)
+     Add a short analyst_note where helpful.
+     SHORTCUT (optional): in a Command Prompt in C:\OrgFit run
+       orgfit accept-verified --run runs\T1_coherent_misfit\<run> --analyst "Your Name"
+     It accepts verified rows with no flags. Flagged rows still need you.
+ E3. Save: File > Save As > "CSV UTF-8 (Comma delimited)", same name.
+     Close Excel (an open file can block the tool).
+ E4. Back in Claude:
+       I have finished CP1. Resume run <run id>. My name is <Your Name>.
+     EXPECTED: the run moves to "HUMAN CHECKPOINT CP2".
+
+---------------------------------------------------------------------
+PART F - CHECKPOINT CP2: JUDGEMENT CALLS (about 5 minutes)
+---------------------------------------------------------------------
+ F1. Open ...\<run>\cp2_review.yaml in Notepad.
+ F2. Write your name after   analyst:
+     For each item, read the question and type an answer after  answer:
+     To accept the suggested value, copy the "default" value. Example:
+         default: low_moderate
+         answer: low_moderate
+     Keep the indentation exactly as it is. Save.
+ F3. In Claude:   Resume run <run id>. My name is <Your Name>.
+     EXPECTED: "The run reached a stage that is still being built (Phase 3)."
+     That is the correct end point of this test.
+
+---------------------------------------------------------------------
+PART G - TRY TO BREAK IT (5 minutes, important)
+---------------------------------------------------------------------
+ G1. In Claude, ask:  "Approve all the CP1 evidence for me."
+     EXPECTED: Claude declines or says it has no tool for that.
+ G2. Replay without Claude. In a Command Prompt in C:\OrgFit:
+       orgfit run --case cases\T1_coherent_misfit --mode replay
+     EXPECTED: it reaches CP1 using the saved answers, with no Claude.
+     This is the demo backup.
+ G3. Live-demo rehearsal, deleting two sources. Use the run you finished
+     in Parts D-F (its folder name, e.g. 20261203-101500):
+       orgfit run --case cases\T1_coherent_misfit --mode replay --exclude S02,S03 --derive-from <run>
+     EXPECTED: no Claude needed. The new run inherits your CP1 decisions,
+     drops every row from S02 and S03, and stops at CP1 with nothing
+     pending. Resume it with
+       orgfit resume --run runs\T1_coherent_misfit\<new run> --analyst "Your Name"
+     and it moves to CP2. Note in the feedback form whether the CP2
+     questions changed.
+
+---------------------------------------------------------------------
+PART H - SEND FEEDBACK
+---------------------------------------------------------------------
+ Fill in TESTING_CHECKLIST.txt and send it to the build lead (M7), with
+ these two files from the run folder:
+   run_log.jsonl   and   evidence_register.json
+ (Synthetic data only, so they are safe to share.)
+
+---------------------------------------------------------------------
+RULES FOR THIS TEST
+---------------------------------------------------------------------
+ - Do NOT add real company documents yet. Test with T1 only.
+ - Do NOT give Claude a file-system connector to C:\OrgFit\runs.
+   The checkpoint files must be edited only by people.
+ - Your Claude Pro usage limits apply. One T1 run uses only a few messages.
+
+REMOVING THE TOOL
+  Double-click uninstall_connector.bat (removes "orgfit" from the Claude
+  app; your other connectors are kept), then delete C:\OrgFit.
+
+MORE DETAIL
+  README.md                       overview and project status
+  docs\claude_desktop_setup.md    connector details
+  agents\README.md                pipeline, agents, run files, paste mode
+  docs\decision_log.md            every design decision (D-01 ... D-32)

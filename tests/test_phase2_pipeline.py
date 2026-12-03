@@ -158,7 +158,7 @@ def test_replay_mode_never_calls_api(tmp_path):
         gw.call("report_agent", "x", "S", "U", {"type": "object"}, "report")
 
 
-def test_orchestrator_t1_to_cp2(monkeypatch, tmp_path):
+def _t1_to_cp2(monkeypatch, tmp_path):
     monkeypatch.setattr(llm.Gateway, "call", fake_call)
     monkeypatch.setattr(orchestrator, "RUNS_DIR", tmp_path / "runs")
     run = orchestrator.new_run(T1, "replay", [])
@@ -224,6 +224,11 @@ def test_orchestrator_t1_to_cp2(monkeypatch, tmp_path):
     actors = {e["actor"] for e in log}
     assert {"orchestrator", "intake_agent", "extraction_agent", "classification_agent", "verifier", "analyst"} <= actors
     assert read_json(run.dir / "state.json")["config_fingerprint"]
+    return run
+
+
+def test_orchestrator_t1_to_cp2(monkeypatch, tmp_path):
+    _t1_to_cp2(monkeypatch, tmp_path)
 
 
 def test_prefilter_keeps_relevant_pages(cfg):
@@ -248,3 +253,25 @@ def test_paste_mode_writes_all_prompts_with_plan(monkeypatch, tmp_path):
     assert len(prompts) > 1
     plan = (run.dir / "paste" / "PASTE_PLAN.md").read_text()
     assert all(p.name in plan for p in prompts) and "| M1 |" in plan
+
+
+
+def test_derived_run_drops_sources_without_ai(monkeypatch, tmp_path):
+    run = _t1_to_cp2(monkeypatch, tmp_path)
+    # D-32: a derived run with deleted sources inherits evidence and decisions and needs no AI call
+    def no_ai(*a, **k):
+        raise AssertionError("derived run must not call an agent when no source was added")
+    monkeypatch.setattr(llm.Gateway, "call", no_ai)
+    d = orchestrator.new_run(T1, "replay", ["S02", "S03"], str(run.dir))
+    msg = d.drive()
+    assert d.state["status"] == "awaiting_CP1", msg          # the analyst still confirms CP1 (principle 6) ...
+    assert not [r for r in d.rows if r["analyst_decision"] == "pending"]   # ... but nothing is left to decide
+    d.state["analyst"] = "M7"
+    msg = d.drive()
+    assert d.state["status"] == "awaiting_CP2", msg
+    drows = d.rows
+    assert drows and not any(r["source_id"] in ("S02", "S03") for r in drows)
+    assert all(r.get("inherited_from") for r in drows)
+    base_ids = {r["evidence_id"] for r in run.rows}
+    assert {r["evidence_id"] for r in drows} <= base_ids          # evidence ids stay traceable to the base run
+    assert any(e["action"] == "derived_from_base_run" for e in d.log.events())

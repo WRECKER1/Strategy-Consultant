@@ -156,8 +156,8 @@ def test_intake_t1(cfg):
 def test_intake_rejects_paywalled_source(cfg, tmp_path):
     case_dir = tmp_path / "X"
     shutil.copytree(T1, case_dir)
-    reg = (case_dir / "source_register.csv").read_text().replace(",public,annual_report", ",paywall,annual_report")
-    (case_dir / "source_register.csv").write_text(reg)
+    reg = (case_dir / "source_register.csv").read_text(encoding="utf-8").replace(",public,annual_report", ",paywall,annual_report")
+    (case_dir / "source_register.csv").write_text(reg, encoding="utf-8")
     case, reg = load_case(case_dir)
     rep = run_intake(case_dir, case, reg, cfg)
     assert not rep["ok"] and any("access_type" in e for e in rep["errors"])
@@ -169,8 +169,8 @@ def test_paste_mode_writes_prompt(tmp_path, cfg):
                      "TEST", tmp_path, RunLog(tmp_path / "log.jsonl", "r", "TEST"))
     with pytest.raises(llm.PasteRequired) as e:
         gw.call("classification_agent", "c1", "SYS", "USER", {"type": "object"}, "classification")
-    assert "Required output" in e.value.prompt_path.read_text()
-    e.value.reply_path.write_text('```json\n{"ok": true}\n```')
+    assert "Required output" in e.value.prompt_path.read_text(encoding="utf-8")
+    e.value.reply_path.write_text('```json\n{"ok": true}\n```', encoding="utf-8")
     assert gw.call("classification_agent", "c1", "SYS", "USER", {"type": "object"}, "classification") == {"ok": True}
 
 
@@ -234,13 +234,13 @@ def _t1_to_cp2(monkeypatch, tmp_path):
     msg = run.drive()
     assert run.state["stage"] == "CP2" and run.state["status"] == "awaiting_CP2", msg
 
-    cp2 = yaml.safe_load((run.dir / "cp2_review.yaml").read_text())
+    cp2 = yaml.safe_load((run.dir / "cp2_review.yaml").read_text(encoding="utf-8"))
     ids = {i["id"] for i in cp2["items"]}
     assert {"MOD_environmental_uncertainty", "MOD_life_cycle_stage"} <= ids
     cp2["analyst"] = "M7"
     for it in cp2["items"]:
         it["answer"] = it["default"]
-    (run.dir / "cp2_review.yaml").write_text(yaml.safe_dump(cp2))
+    (run.dir / "cp2_review.yaml").write_text(yaml.safe_dump(cp2), encoding="utf-8")
     msg = run.drive()
     assert run.state["stage"] == "CP3" and run.state["status"] == "awaiting_CP3", msg
 
@@ -275,7 +275,7 @@ def test_paste_mode_writes_all_prompts_with_plan(monkeypatch, tmp_path):
     assert run.state["status"] == "awaiting_paste", msg
     prompts = sorted((run.dir / "paste").glob("*.prompt.md"))
     assert len(prompts) > 1
-    plan = (run.dir / "paste" / "PASTE_PLAN.md").read_text()
+    plan = (run.dir / "paste" / "PASTE_PLAN.md").read_text(encoding="utf-8")
     assert all(p.name in plan for p in prompts) and "| M1 |" in plan
 
 

@@ -35,7 +35,7 @@ def test_t1_scores_and_diagnosis(t1_run):
 
 def test_cp3_and_report(t1_run):
     p = t1_run.dir / "cp3_selection.yaml"
-    cp3 = yaml.safe_load(p.read_text())
+    cp3 = yaml.safe_load(p.read_text(encoding="utf-8"))
     assert {i["rule_id"] for i in cp3["items"]} == {"M1", "M2"}
     t1_run.state["analyst"] = "M7"
     assert "CP3 incomplete" in t1_run.drive()                                 # the tool never chooses
@@ -43,16 +43,16 @@ def test_cp3_and_report(t1_run):
     for it in cp3["items"]:
         it["chosen"] = [it["available"][0]]
         it["rationale"] = "test"
-    p.write_text(yaml.safe_dump(cp3))
+    p.write_text(yaml.safe_dump(cp3), encoding="utf-8")
     msg = t1_run.drive()
     assert t1_run.state["status"] == "done", msg
     rep = read_json(t1_run.dir / "report.json")
     assert rep["trace_check"]["pass"]
-    assert rep["synthetic"] and "SYNTHETIC" in (t1_run.dir / "report.html").read_text()
+    assert rep["synthetic"] and "SYNTHETIC" in (t1_run.dir / "report.html").read_text(encoding="utf-8")
     assert any(d["drop_reason"] == "no valid evidence citation" for d in rep["dropped_statements"])
     assert all("E999" not in o["evidence_ids"] for o in rep["options"])       # invented citations removed
     assert len(rep["chosen_options"]) == 2
-    md = (t1_run.dir / "report.md").read_text()
+    md = (t1_run.dir / "report.md").read_text(encoding="utf-8")
     assert "Misfit matrix" in md and "Evidence appendix" in md
 
 

@@ -82,10 +82,10 @@ def test_desktop_flow_to_cp1(isolated):
 
     anyio.run(flow)
 
-    reg = json.loads(next((isolated / "runs").glob("*/*/evidence_register.json")).read_text())
+    reg = json.loads(next((isolated / "runs").glob("*/*/evidence_register.json")).read_text(encoding="utf-8"))
     fab = next(r for r in reg if r["excerpt"].startswith("The Technology Council has del"))
     assert fab["analyst_decision"] == "auto_rejected"
-    cache = json.loads(next((isolated / "cache" / "extraction_agent").glob("*.json")).read_text())
+    cache = json.loads(next((isolated / "cache" / "extraction_agent").glob("*.json")).read_text(encoding="utf-8"))
     assert "desktop app" in cache["model"]
 
     # G2 of the team test: replay re-uses the desktop answers offline and reaches CP1 without any agent

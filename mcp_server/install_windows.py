@@ -18,44 +18,47 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 
 
-def config_path() -> Path:
+def config_paths() -> list[Path]:
+    """Every config file the desktop app may read. The Microsoft Store / MSIX build of Claude keeps its
+    AppData in a per-package folder, so on Windows both locations are written when they exist."""
     if sys.platform == "win32":
-        return Path(os.environ["APPDATA"]) / "Claude" / "claude_desktop_config.json"
+        paths = [Path(os.environ["APPDATA"]) / "Claude" / "claude_desktop_config.json"]
+        pkgs = Path(os.environ.get("LOCALAPPDATA", "")) / "Packages"
+        if pkgs.is_dir():
+            for d in sorted(pkgs.glob("*Claude*")):
+                paths.append(d / "LocalCache" / "Roaming" / "Claude" / "claude_desktop_config.json")
+        return paths
     if sys.platform == "darwin":
-        return Path.home() / "Library" / "Application Support" / "Claude" / "claude_desktop_config.json"
-    return Path.home() / ".config" / "Claude" / "claude_desktop_config.json"
+        return [Path.home() / "Library" / "Application Support" / "Claude" / "claude_desktop_config.json"]
+    return [Path.home() / ".config" / "Claude" / "claude_desktop_config.json"]
+
+
+def _read(p: Path) -> dict:
+    return json.loads(p.read_text(encoding="utf-8-sig") or "{}")     # utf-8-sig: Notepad may add a BOM
 
 
 def remove() -> int:
-    p = config_path()
-    if not p.exists():
-        print("No Claude desktop config found; nothing to remove.")
-        return 0
-    cfg = json.loads(p.read_text(encoding="utf-8") or "{}")
-    if cfg.get("mcpServers", {}).pop("orgfit", None) is None:
-        print("The orgfit connector was not registered.")
-        return 0
-    shutil.copy(p, p.with_suffix(".json.bak"))
-    p.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
-    print(f"Removed 'orgfit' from {p} (backup saved as .json.bak).")
+    for p in config_paths():
+        if not p.exists():
+            continue
+        cfg = _read(p)
+        if cfg.get("mcpServers", {}).pop("orgfit", None) is not None:
+            shutil.copy(p, p.with_suffix(".json.bak"))
+            p.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
+            print(f"Removed 'orgfit' from {p} (backup saved as .json.bak).")
     return 0
 
 
-def main() -> int:
-    if "--remove" in sys.argv:
-        return remove()
-    if not (REPO / ".venv").exists() and "VIRTUAL_ENV" not in os.environ:
-        print("Warning: no virtual environment detected. Activate .venv first so the connector uses the right packages.")
-    p = config_path()
+def register(p: Path) -> bool:
     p.parent.mkdir(parents=True, exist_ok=True)
     cfg = {}
     if p.exists():
         shutil.copy(p, p.with_suffix(".json.bak"))
         try:
-            cfg = json.loads(p.read_text(encoding="utf-8") or "{}")
+            cfg = _read(p)
         except json.JSONDecodeError:
             print(f"ERROR: {p} is not valid JSON, so it was left unchanged. Fix it in Claude (Settings > Developer > Edit Config) and rerun.")
-            return 1
+            return False
     cfg.setdefault("mcpServers", {})["orgfit"] = {
         "command": sys.executable,
         "args": [str(REPO / "mcp_server" / "server.py")],
@@ -63,6 +66,19 @@ def main() -> int:
     }
     p.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
     print(f"Registered 'orgfit' in {p}")
+    return True
+
+
+def main() -> int:
+    if "--remove" in sys.argv:
+        return remove()
+    if not (REPO / ".venv").exists() and "VIRTUAL_ENV" not in os.environ:
+        print("Warning: no virtual environment detected. Activate .venv first so the connector uses the right packages.")
+    paths = config_paths()
+    # first path always; MSIX paths only when that app folder exists (Claude is installed from the Store)
+    targets = [paths[0]] + [p for p in paths[1:] if p.parent.parent.parent.exists()]
+    if not all([register(p) for p in targets]):
+        return 1
     print(f"  python: {sys.executable}")
     print(f"  server: {REPO / 'mcp_server' / 'server.py'}")
     print("Now quit the Claude desktop app completely (system tray icon → Quit) and open it again.")

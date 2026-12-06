@@ -32,7 +32,9 @@ PART B - UNZIP AND SET UP (about 5 minutes)
  B2. Right-click the .zip > Extract All... > in the box type   C:\OrgFit
      > Extract. You should then see setup.bat directly inside C:\OrgFit.
      Avoid Desktop, Downloads or OneDrive folders: syncing can lock files.
- B3. Open C:\OrgFit and double-click   setup.bat
+ B3. QUIT the Claude desktop app first (system tray icon > right-click >
+     Quit); it rewrites its settings when it quits.
+     Then open C:\OrgFit and double-click   setup.bat
      If Windows shows "Windows protected your PC": click "More info",
      then "Run anyway".
  B4. Wait until you see  "SETUP COMPLETE"  and  "SELF-CHECK PASS".

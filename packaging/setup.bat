@@ -63,6 +63,8 @@ echo [4/5] Checking configuration and running tests ...
 "%VPY%" -m pytest -q tests -p no:cacheprovider || goto :fail
 
 echo [5/5] Registering the connector with the Claude desktop app ...
+echo       Make sure Claude is fully QUIT (system tray icon, right-click, Quit), then
+pause
 "%VPY%" mcp_server\install_windows.py || goto :fail
 "%VPY%" mcp_server\selfcheck.py || goto :fail
 

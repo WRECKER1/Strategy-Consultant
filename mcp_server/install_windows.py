@@ -19,11 +19,15 @@ REPO = Path(__file__).resolve().parent.parent
 
 
 def config_paths() -> list[Path]:
-    """Every config file the desktop app may read. The Microsoft Store / MSIX build of Claude keeps its
-    AppData in a per-package folder, so on Windows both locations are written when they exist."""
+    """Every config file the desktop app may read. Depending on the build, Claude for Windows reads
+    %APPDATA%\\Claude, %LOCALAPPDATA%\\Claude-Data\\<id> or the MSIX package folder, so every one that exists is written.
+    Quit Claude before running this: the app rewrites its config file when it quits."""
     if sys.platform == "win32":
         paths = [Path(os.environ["APPDATA"]) / "Claude" / "claude_desktop_config.json"]
-        pkgs = Path(os.environ.get("LOCALAPPDATA", "")) / "Packages"
+        local = Path(os.environ.get("LOCALAPPDATA", ""))
+        # newer app builds keep their data in %LOCALAPPDATA%\Claude-Data\<package id>\
+        paths += sorted((local / "Claude-Data").glob("*/claude_desktop_config.json")) if (local / "Claude-Data").is_dir() else []
+        pkgs = local / "Packages"
         if pkgs.is_dir():
             for d in sorted(pkgs.glob("*Claude*")):
                 paths.append(d / "LocalCache" / "Roaming" / "Claude" / "claude_desktop_config.json")
@@ -76,7 +80,7 @@ def main() -> int:
         print("Warning: no virtual environment detected. Activate .venv first so the connector uses the right packages.")
     paths = config_paths()
     # first path always; MSIX paths only when that app folder exists (Claude is installed from the Store)
-    targets = [paths[0]] + [p for p in paths[1:] if p.parent.parent.parent.exists()]
+    targets = [paths[0]] + [p for p in paths[1:] if p.exists() or p.parent.parent.parent.exists()]
     if not all([register(p) for p in targets]):
         return 1
     print(f"  python: {sys.executable}")

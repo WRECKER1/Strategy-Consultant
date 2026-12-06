@@ -15,9 +15,12 @@ WHAT YOU ARE TESTING
 ---------------------------------------------------------------------
 PART A - INSTALL TWO PROGRAMS (skip what you already have)
 ---------------------------------------------------------------------
- A1. Python 3.12 from https://www.python.org/downloads/
+ A1. Python 3.13 (3.12 to 3.15 also work) from
+       https://www.python.org/downloads/windows/
+     Choose "Windows installer (64-bit)"; on a Snapdragon/ARM laptop
+     choose "Windows installer (ARM64)".
      On the FIRST installer screen, TICK "Add python.exe to PATH",
-     then click "Install Now". (Python 3.11 or newer works; 3.12 recommended.)
+     then click "Install Now".
  A2. Claude desktop app from https://claude.ai/download
      Install it and sign in with your Claude Pro account.
 
@@ -38,6 +41,12 @@ PART B - UNZIP AND SET UP (about 5 minutes)
      Claude desktop app.
      If you see "SETUP DID NOT FINISH", copy the messages into the
      feedback form (TESTING_CHECKLIST.txt) and stop here.
+     If a message says "an application control policy has blocked this
+     file": Windows security (Smart App Control, or your institute's
+     policy) stopped a program file. setup.bat prints what to check.
+     A first attempt with an older package may have left a broken .venv
+     folder: delete the .venv folder inside C:\OrgFit, then run
+     setup.bat again.
 
 ---------------------------------------------------------------------
 PART C - CONNECT THE CLAUDE DESKTOP APP (about 3 minutes)

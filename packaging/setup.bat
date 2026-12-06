@@ -2,7 +2,7 @@
 REM ======================================================================
 REM  OrgFit Tool - one-time setup for Windows 11
 REM  Double-click this file. It will:
-REM    1. check Python (3.11 or newer)
+REM    1. check Python (3.12 to 3.15)
 REM    2. create a private Python environment in the .venv folder
 REM    3. install the required packages (needs internet, about 2-4 minutes)
 REM    4. run the configuration check and the automated tests
@@ -16,13 +16,18 @@ echo Folder: %CD%
 echo.
 
 set "PYEXE="
-where py >nul 2>nul && py -3 -c "import sys; sys.exit(0 if sys.version_info >= (3,11) else 1)" >nul 2>nul && set "PYEXE=py -3"
-if not defined PYEXE (
-  where python >nul 2>nul && python -c "import sys; sys.exit(0 if sys.version_info >= (3,11) else 1)" >nul 2>nul && set "PYEXE=python"
+REM Prefer a Python version for which every package ships ready-made (no compiling): 3.13, 3.12, 3.14, 3.15
+for %%V in (3.13 3.12 3.14 3.15) do (
+  if not defined PYEXE (
+    py -%%V -c "import sys" >nul 2>nul && set "PYEXE=py -%%V"
+  )
 )
 if not defined PYEXE (
-  echo [ERROR] Python 3.11 or newer was not found.
-  echo         Install Python 3.12 from https://www.python.org/downloads/
+  where python >nul 2>nul && python -c "import sys; sys.exit(0 if (3,12) <= sys.version_info[:2] <= (3,15) else 1)" >nul 2>nul && set "PYEXE=python"
+)
+if not defined PYEXE (
+  echo [ERROR] Python 3.12, 3.13, 3.14 or 3.15 was not found.
+  echo         Install Python 3.13 from https://www.python.org/downloads/windows/
   echo         and TICK "Add python.exe to PATH" on the first installer screen.
   echo         Then double-click setup.bat again.
   goto :fail
@@ -40,7 +45,18 @@ set "VPY=%CD%\.venv\Scripts\python.exe"
 
 echo [3/5] Installing packages - this needs internet and takes a few minutes ...
 "%VPY%" -m pip install --upgrade pip --quiet --disable-pip-version-check
-"%VPY%" -m pip install -r requirements.txt --quiet --disable-pip-version-check || goto :fail
+REM --only-binary: install ready-made packages only. Never compile on the laptop (compilers are often
+REM blocked by Windows Smart App Control or institute security policies).
+"%VPY%" -m pip install -r requirements.txt --only-binary=:all: --quiet --disable-pip-version-check
+if errorlevel 1 (
+  echo.
+  echo [ERROR] Package installation failed. Common causes:
+  echo   - no internet, or a proxy/firewall blocking pypi.org
+  echo   - an old .venv folder from an earlier attempt: delete the .venv folder
+  echo     inside this folder and double-click setup.bat again
+  goto :fail
+)
+"%VPY%" packaging\import_check.py || goto :fail
 
 echo [4/5] Checking configuration and running tests ...
 "%VPY%" -m engine.config_check || goto :fail

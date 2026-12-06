@@ -77,6 +77,7 @@ Split across 7 members, that is about 3 prompts each per real firm. Claude Pro u
 
 ## Change history
 - 2026-11-26: D-01 to D-22 and A-01 to A-06 recorded. Phase 1 config v1.0.0.
+- 2026-12-06: Tester hit a Windows application-control block: pip compiled PyYAML 6.0.3 (no Python 3.15 wheel) and Smart App Control blocked Cython. Fix: PyYAML 6.0.4, wheel-only install (`--only-binary`), Python 3.12–3.15, pandas/openpyxl removed until Phase 3, `packaging/import_check.py` names any blocked package.
 - 2026-12-03: Team test package (zip, setup.bat, self-check). D-32 derived runs added.
 - 2026-11-26: Option 1 chosen. D-31 and A-07 added; desktop mode is the default; connector and setup guide added.
 - 2026-11-26: No API credit. D-28 to D-30 added; paste mode made the default; `config/prefilter.yaml` added (new fingerprint).

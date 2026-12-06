@@ -33,7 +33,7 @@ if not defined PYEXE (
   goto :fail
 )
 echo [1/5] Python found: %PYEXE%
-"%PYEXE%" -c "import platform,sys; print('       Python', sys.version.split()[0], platform.machine())"
+"%PYEXE%" -c "import sys,sysconfig; print('       Python', sys.version.split()[0], sysconfig.get_platform())"
 "%PYEXE%" packaging\venv_check.py
 
 if not exist ".venv\Scripts\python.exe" (

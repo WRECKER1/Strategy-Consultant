@@ -9,7 +9,9 @@ import subprocess
 import sys
 
 PREF = ["3.13", "3.12", "3.14", "3.15"]
-PROBE = "import platform,sys;print('%d.%d' % sys.version_info[:2], platform.machine())"
+# sysconfig.get_platform() names the interpreter's own build (win-amd64 / win-arm64): it is what pip uses to choose
+# packages. platform.machine() is NOT usable: on Windows on ARM it reports ARM64 even for an emulated x64 Python.
+PROBE = "import sys,sysconfig;print('%d.%d' % sys.version_info[:2], sysconfig.get_platform())"
 
 
 def candidates() -> list[str]:
@@ -37,7 +39,7 @@ def main() -> int:
         except (OSError, ValueError, subprocess.SubprocessError):
             continue
         if ver in PREF:
-            found.append((machine.upper() not in ("AMD64", "X86_64"), PREF.index(ver), p, ver, machine))
+            found.append((not machine.lower().endswith(("amd64", "x86_64")), PREF.index(ver), p, ver, machine))
     if not found:
         return 1
     found.sort()

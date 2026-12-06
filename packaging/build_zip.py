@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT))
 
 from engine.config_check import fingerprint  # noqa: E402
 
-ROOT_FILES = ["START_HERE.txt", "TESTING_CHECKLIST.txt", "setup.bat", "orgfit.bat", "uninstall_connector.bat"]
+ROOT_FILES = ["START_HERE.txt", "TESTING_CHECKLIST.txt", "setup.bat", "orgfit.bat", "run_app.bat", "uninstall_connector.bat"]
 
 
 def git(*args: str) -> str:
@@ -45,7 +45,7 @@ def main() -> int:
     tracked = [p for p in git("ls-files").splitlines() if p]
     version = (f"{name}\ncommit: {git('rev-parse', 'HEAD')}\nbuilt: {today}\n"
                f"core config fingerprint (SHA-256): {fp}\n"
-               "Status: Phases 0-2 complete. Runs stop after CP2 ('Phase 3' end point).\n")
+               "Status: Phases 0-3 complete (engine, report, analyst app). Phases 4-6 (validation, demo pack, AI use log) pending.\n")
 
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         for rel in tracked:

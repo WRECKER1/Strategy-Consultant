@@ -58,6 +58,13 @@ if errorlevel 1 (
 )
 "%VPY%" packaging\import_check.py || goto :fail
 
+echo       Installing the analyst app (optional) ...
+"%VPY%" -m pip install streamlit==1.68.0 --only-binary=:all: --quiet --disable-pip-version-check
+if errorlevel 1 (
+  echo       [NOTE] The analyst app could not be installed on this laptop ^(ARM/Snapdragon laptops
+  echo       have no ready-made package for it^). Everything else works; use the command line or the
+  echo       hosted app instead.
+)
 echo [4/5] Checking configuration and running tests ...
 "%VPY%" -m engine.config_check || goto :fail
 "%VPY%" -m pytest -q tests -p no:cacheprovider || goto :fail

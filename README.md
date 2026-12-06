@@ -16,7 +16,7 @@ This is an agentic diagnostic tool. It asks whether an organization's structure,
 | 0 | Spec digest, change proposals, build choice | done: `docs/phase0_spec_digest.md` |
 | 1 | Config files (codebook, evidence rules, modifiers, rules, options, source checklist) | done |
 | 2 | Agent prompts, schemas, LLM gateway, Claude desktop connector, verifier, intake, orchestrator, checkpoints CP1–CP3, run log | done: see `agents/README.md`, `docs/claude_desktop_setup.md` |
-| 3 | Scoring/diagnosis engine, report, Show Evidence, cross-case dashboard | not started (`engine/expr.py` exists) |
+| 3 | Scoring/diagnosis engine, report, Show Evidence, analyst app, cross-case dashboard | done: `engine/scoring.py`, `engine/diagnosis.py`, `engine/report.py`, `app/app.py` (D-33, D-34) |
 | 4 | Test harness: T1–T5, reliability, sensitivity, AI vs manual | not started |
 | 5 | Demo package | not started |
 | 6 | AI Use Log and requirement map | not started |
@@ -58,7 +58,10 @@ docs/          spec digest, decision log, later the demo script and AI Use Log
    If PowerShell refuses to run `Activate.ps1`, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once, answer `Y`, and try again.
 4. You should see `CONFIG CHECK PASSED` and a fingerprint. That fingerprint identifies the theory version: it must stay the same across every case we run.
 
-To run a case from the command line, see `agents/README.md`. The Streamlit app (`streamlit run app/app.py`) arrives in Phase 3.
+To run a case from the command line, see `agents/README.md`.
+
+### The analyst app
+`pip install -r app/requirements.txt` then `streamlit run app/app.py` (on Windows: double-click `run_app.bat` from the team package). Screens: start a run, AI tasks (copy-paste with claude.ai), CP1 evidence, CP2 judgement calls, CP3 options, report with Show Evidence, cross-case dashboard. Set `ORGFIT_RUNS_DIR` to keep runs outside the repository (for example on a hosted copy).
 
 ### AI steps: Claude desktop app (default)
 The tool needs no API key. The Claude desktop app, on your Pro login, runs the agent tasks through a local connector. Setup takes about 10 minutes: see **`docs/claude_desktop_setup.md`**. Fallback: paste mode in claude.ai (`--mode paste`, see `agents/README.md`).

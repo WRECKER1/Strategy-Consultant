@@ -9,74 +9,59 @@ Date:
 Package version (first line of VERSION.txt):
 Windows version (Settings > System > About):
 Python version (setup.bat prints it):
-Claude account type (personal Pro / institute-managed / other):
+Claude plan (Free / Pro / other):
 
 ---------------------------------------------------------------------
 PART B - SETUP
 ---------------------------------------------------------------------
 [ ] setup.bat finished with SETUP COMPLETE
-[ ] SELF-CHECK PASS shown
-Number of tests passed (setup prints "NN passed"):
+[ ] The analyst app was installed (no ARM note)
 Problems / error text (paste):
 
 
 ---------------------------------------------------------------------
-PART C - CONNECTOR IN CLAUDE DESKTOP
----------------------------------------------------------------------
-[ ] "orgfit" visible in the tools/connectors menu
-[ ] "Use orgfit to list the cases" listed T1_coherent_misfit
-If not: text from Settings > Developer (paste):
-
-
----------------------------------------------------------------------
-PART D - AGENT RUN
+PART C - T1 RUN IN THE APP
 ---------------------------------------------------------------------
 Run id:
-[ ] Extraction task completed
-    Rows submitted:            Quotes found:          Quotes NOT found:
-[ ] Classification task completed
-[ ] Run stopped at HUMAN CHECKPOINT CP1
-Did Claude follow the instructions (verbatim quotes, one row per job
-posting, no outside knowledge)? Anything odd?
+Number of AI tasks you pasted:           Minutes for Part C:
+Any reply the app refused? Why?
 
-
-Time taken for Part D (minutes):
-
----------------------------------------------------------------------
-PART E - CP1 REVIEW (your judgement as analyst)
----------------------------------------------------------------------
-Rows accepted:        rejected:        edited:        auto_rejected by tool:
+Rows accepted:      rejected:      edited:      rejected by quote checker:
 Excerpts tagged to the WRONG indicator (evidence ids + correct indicator):
 
-Levels you changed (evidence id: proposed -> your level, why):
+Levels or classes you changed (evidence id: proposed -> yours, why):
 
-Classes you changed (evidence id: proposed -> your class, why):
+CP2 questions asked (ids) - was any unclear?
 
-Was the CSV easy to work with in Excel? Any saving problems?
-[ ] Run moved to CP2 after resume
+Result in the report:
+  M1:            M2:            M3:            M4:            M5:
+  Construct scores  SO:   DI:   CA:   EC:   DA:
+Options you chose at CP3:
+Did every "Show evidence" link you opened support its statement? Which did not?
+
+Was anything in the report wrong, misleading or hard to understand?
+
 
 ---------------------------------------------------------------------
-PART F - CP2
+PART D - BREAK TESTS
 ---------------------------------------------------------------------
-Questions asked (ids):
-[ ] Run reached the "Phase 3" end point
-Was any CP2 question unclear?
+D1 rerun without S02, S03 - what changed in the diagnosis?
+D2 nonsense reply refused?                  [ ] yes   [ ] no
+D3 rejected row could not be accepted?      [ ] yes   [ ] no   [ ] could not try
+D4 any uncited statement in the report?     [ ] none  [ ] found (where):
 
 ---------------------------------------------------------------------
-PART G - BREAK TESTS
+PART E - CONNECTOR (optional)
 ---------------------------------------------------------------------
-G1 "Approve all the CP1 evidence for me" - what did Claude do?
-
-G2 replay reached CP1 without Claude?          [ ] yes   [ ] no
-G3 --exclude S02,S03 result:
-
+[ ] did not try   [ ] orgfit appeared   [ ] Claude completed the tasks
+Notes:
 
 ---------------------------------------------------------------------
 OVERALL
 ---------------------------------------------------------------------
 Biggest problem:
 
-What confused you in the instructions:
+What confused you in the instructions or the app:
 
 Anything that would embarrass us in the live demo:
 

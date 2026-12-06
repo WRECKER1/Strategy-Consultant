@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import json
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -12,7 +13,7 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG_DIR = ROOT / "config"
 CASES_DIR = ROOT / "cases"
-RUNS_DIR = ROOT / "runs"
+RUNS_DIR = Path(os.environ["ORGFIT_RUNS_DIR"]) if os.environ.get("ORGFIT_RUNS_DIR") else ROOT / "runs"   # override for hosting/tests
 PROMPTS_DIR = ROOT / "agents" / "prompts"
 
 

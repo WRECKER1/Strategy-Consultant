@@ -63,7 +63,11 @@ SCRIPT = {
         row("CA4", "the same digital message has been given on every call this year", "p. 1", 5),
     ],
 }
-SCRIPT["S04"] = [row("SO3", "Ensure strict adherence to documented SOPs", f"Posting {i}", posting_code="procedure") for i in (3, 6, 9)]
+_POSTING_TEXT = {1: "Follow the approved change-request process", 2: "Maintain compliance documentation",
+                 3: "Ensure strict adherence to documented SOPs", 12: "Work within established procedures while suggesting improvements",
+                 15: "Own the product backlog end to end and run experiments with customers"}
+SCRIPT["S04"] = [row("SO3", _POSTING_TEXT[1 + (i - 1) % 3] if i <= 11 else _POSTING_TEXT[12 if i <= 14 else 15], f"Posting {i}",
+                     posting_code="procedure" if i <= 11 else ("mixed" if i <= 14 else "autonomy")) for i in range(1, 17)]
 
 
 def fake_call(self, agent, call_id, system, user, schema, stage):
@@ -79,6 +83,26 @@ def fake_call(self, agent, call_id, system, user, schema, stage):
                "earnings_call_transcript": "C"}
         data = {"items": [{"row_key": i["row_key"], "evidence_class": cls[i["source_type"]], "class_justification": "test double"}
                           for i in items]}
+    elif agent == "recommendation_agent":
+        import json, re
+        p = json.loads(re.search(r"```json\n(.*)\n```", user, re.S).group(1))
+        ev = [e["evidence_id"] for e in p["evidence"]]
+        data = {"tailored_options": [{"rule_id": o["rule_id"], "option_id": o["option_id"],
+                                      "why_it_matters_here": f"Test double tailoring for {o['option_id']}.",
+                                      "what_would_make_it_fail_here": "Test double.",
+                                      "assumption_public_data_cannot_confirm": o["assumption"],
+                                      "evidence_ids": ev[:2] + ["E999"]} for o in p["options"]],
+                "analyst_suggested": []}
+    elif agent == "report_agent":
+        import json, re
+        p = json.loads(re.search(r"```json\n(.*)\n```", user, re.S).group(1))
+        ev = [e["evidence_id"] for e in p["evidence"]]
+        data = {"executive_summary": [
+                    {"type": "fact", "text": "Digital is the organising theme of the strategy.", "evidence_ids": ev[:1], "rule_ids": []},
+                    {"type": "inference", "text": "The structure suggests slow scaling.", "evidence_ids": [],
+                     "rule_ids": [f["rule_id"] for f in p["fired_rules"]][:1]},
+                    {"type": "fact", "text": "Uncited statement that code must drop.", "evidence_ids": ["E999"], "rule_ids": []}],
+                "client_meeting_questions": ["Who signs off digital changes today?"]}
     else:
         raise AssertionError(agent)
     llm.Gateway._validate(agent, data, schema)          # test-double output must also satisfy the schema
@@ -218,7 +242,7 @@ def _t1_to_cp2(monkeypatch, tmp_path):
         it["answer"] = it["default"]
     (run.dir / "cp2_review.yaml").write_text(yaml.safe_dump(cp2))
     msg = run.drive()
-    assert run.state["stage"] == "SCORE" and run.state["status"] == "awaiting_phase3", msg
+    assert run.state["stage"] == "CP3" and run.state["status"] == "awaiting_CP3", msg
 
     log = run.log.events()
     actors = {e["actor"] for e in log}

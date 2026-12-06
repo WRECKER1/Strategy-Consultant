@@ -266,7 +266,8 @@ class Run:
 
     def SCORE(self):
         score = self._phase3("scoring", "score_case")
-        result = score(self.rows, read_json(self.dir / "intake_report.json"), read_json(self.dir / "cp2_decisions.json"),
+        result = score(self.rows, dict(read_json(self.dir / "intake_report.json"), register=self.register),
+                       read_json(self.dir / "cp2_decisions.json"),
                        self.case, self.cfg)
         write_json(self.dir / "scores.json", result)
         self.log.event("scoring", "scoring_engine", "scored", outputs=result)

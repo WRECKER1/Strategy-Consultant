@@ -16,28 +16,29 @@ echo Folder: %CD%
 echo.
 
 set "PYEXE="
-REM Prefer a Python version for which every package ships ready-made (no compiling): 3.13, 3.12, 3.14, 3.15
-for %%V in (3.13 3.12 3.14 3.15) do (
-  if not defined PYEXE (
-    py -%%V -c "import sys" >nul 2>nul && set "PYEXE=py -%%V"
-  )
-)
-if not defined PYEXE (
-  where python >nul 2>nul && python -c "import sys; sys.exit(0 if (3,12) <= sys.version_info[:2] <= (3,15) else 1)" >nul 2>nul && set "PYEXE=python"
+REM Find the best installed Python: x64 first (it has ready-made packages for everything, also on ARM laptops
+REM through Windows' built-in emulation), versions 3.13, 3.12, 3.14, 3.15. See packaging\find_python.py.
+set "BOOT="
+where py >nul 2>nul && set "BOOT=py -3"
+if not defined BOOT ( where python >nul 2>nul && set "BOOT=python" )
+if defined BOOT (
+  for /f "usebackq delims=" %%P in (`%BOOT% packaging\find_python.py -v`) do set "PYEXE=%%P"
 )
 if not defined PYEXE (
   echo [ERROR] Python 3.12, 3.13, 3.14 or 3.15 was not found.
   echo         Install Python 3.13 from https://www.python.org/downloads/windows/
-  echo         and TICK "Add python.exe to PATH" on the first installer screen.
+  echo         Choose "Windows installer (64-bit)" - also on ARM/Snapdragon laptops.
+  echo         TICK "Add python.exe to PATH" on the first installer screen.
   echo         Then double-click setup.bat again.
   goto :fail
 )
-echo [1/5] Python found:
-%PYEXE% --version
+echo [1/5] Python found: %PYEXE%
+"%PYEXE%" -c "import platform,sys; print('       Python', sys.version.split()[0], platform.machine())"
+"%PYEXE%" packaging\venv_check.py
 
 if not exist ".venv\Scripts\python.exe" (
   echo [2/5] Creating private environment .venv ...
-  %PYEXE% -m venv .venv || goto :fail
+  "%PYEXE%" -m venv .venv || goto :fail
 ) else (
   echo [2/5] Private environment .venv already exists.
 )
@@ -61,9 +62,10 @@ if errorlevel 1 (
 echo       Installing the analyst app (optional) ...
 "%VPY%" -m pip install streamlit==1.68.0 --only-binary=:all: --quiet --disable-pip-version-check
 if errorlevel 1 (
-  echo       [NOTE] The analyst app could not be installed on this laptop ^(ARM/Snapdragon laptops
-  echo       have no ready-made package for it^). Everything else works; use the command line or the
-  echo       hosted app instead.
+  echo       [NOTE] The analyst app could not be installed with this Python.
+  echo       On an ARM/Snapdragon laptop: install Python 3.13 "Windows installer (64-bit)" from
+  echo       python.org as well, then run setup.bat again - it picks the 64-bit Python by itself.
+  echo       Everything else already works.
 )
 echo [4/5] Checking configuration and running tests ...
 "%VPY%" -m engine.config_check || goto :fail

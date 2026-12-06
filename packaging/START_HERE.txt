@@ -17,8 +17,9 @@ WHAT YOU ARE TESTING
 PART A - INSTALL PYTHON (skip if you have Python 3.12-3.15)
 ---------------------------------------------------------------------
  A1. Python 3.13 from  https://www.python.org/downloads/windows/
-     Choose "Windows installer (64-bit)"; on a Snapdragon/ARM laptop
-     choose "Windows installer (ARM64)".
+     Choose "Windows installer (64-bit)" - ALSO on Snapdragon/ARM
+     laptops (the ARM64 Python cannot install the analyst app; the 64-bit
+     one runs fine on ARM through Windows' built-in emulation).
      On the FIRST installer screen, TICK "Add python.exe to PATH",
      then click "Install Now".
 
@@ -38,8 +39,9 @@ PART B - UNZIP AND SET UP (about 5 minutes)
      - "SETUP DID NOT FINISH": copy the messages into the feedback form.
      - "an application control policy has blocked this file": Windows
        security blocked a program file. setup.bat prints what to check.
-     - A note that the analyst app could not be installed (ARM laptops):
-       use the hosted app link from M7 instead, or the command line.
+     - A note that the analyst app could not be installed: you have the
+       ARM64 Python. Install Python 3.13 "Windows installer (64-bit)" as
+       well and run setup.bat again; it picks the 64-bit Python itself.
 
 ---------------------------------------------------------------------
 PART C - RUN TEST PACK T1 IN THE APP (about 30 minutes)
